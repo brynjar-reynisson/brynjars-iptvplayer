@@ -4,7 +4,7 @@
 
 ## Rules
 - Name: the app has been called Everzap since 2026-12-29 (window title, exe version info in `icon.rc`, README, website; GitHub repo `brynjar-reynisson/everzap`, old URL redirects). Kept on purpose: crate/exe/zip name `iptv-player` (pinned shortcut, scheduled tasks, `releases/latest/download/iptv-player.zip` links) and the Task Scheduler folder `IPTV Player` (existing tasks). Always write it with words people search for: "Everzap: free IPTV player for Windows".
-- Website: `site/` (static, one page), deployed to https://brynjar-reynisson.github.io/everzap/ by `.github/workflows/pages.yml` on a push to `main` that touches it. Keep its feature list in step with the README.
+- Website: `site/` (static, one page), deployed to https://brynjar-reynisson.github.io/everzap/ by `.github/workflows/pages.yml` on a push to `main` that touches it. Keep its feature list in step with the README. Keep `site/google*.html`: Google Search Console re-checks it, and removing it drops the verification.
 - License: MIT (`LICENSE`). Keep the README License section in step.
 - Playlist URL/credentials live only in gitignored `config.toml`. Never commit it, the sample playlists, or the cache; never print credentialed URLs in logs/errors.
 - Branches: `feature/...`, `bugfix/...`. Use `git -C <path>`. Update this file and docs when committing a feature branch.
