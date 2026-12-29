@@ -28,7 +28,7 @@ pub fn filter_channels(lib: &Library, channels: &[usize], query: &str) -> Vec<us
 #[derive(Debug, Default)]
 pub struct LiveBrowser {
     country: Option<usize>,
-    /// Selected group of the selected country (`None` = all its channels).
+    /// Selected group of the selected country (`None` = the country row, see `Country::listed`).
     group: Option<usize>,
     filter: String,
     list: ChannelList,
@@ -102,7 +102,7 @@ impl LiveBrowser {
         }
     }
 
-    /// Select group `g` of the selected country (`None` = the whole country).
+    /// Select group `g` of the selected country (`None` = the country row).
     pub fn select_group(&mut self, lib: &Library, g: Option<usize>) {
         let n = self.country.and_then(|c| lib.countries().get(c)).map_or(0, |c| c.groups.len());
         let g = g.filter(|g| *g < n);
@@ -188,7 +188,10 @@ impl LiveBrowser {
         let items = match self.country.and_then(|c| lib.countries().get(c)) {
             Some(c) => {
                 let channels = match self.group.and_then(|g| c.groups.get(g)) {
-                    Some(g) => &g.channels,
+                    Some(g) => g.channels.as_slice(),
+                    // The country row lists its uncategorized channels; a
+                    // filter there searches the whole country.
+                    None if self.filter.trim().is_empty() => c.listed(),
                     None => &c.channels,
                 };
                 filter_channels(lib, channels, &self.filter)
@@ -284,6 +287,32 @@ pub(crate) mod tests {
         assert_eq!(lib.countries()[b.country().unwrap()].name, "Norway");
         assert!(!b.select_entry(&lib, 99));
         assert_eq!(lib.countries()[b.country().unwrap()].name, "Norway", "unchanged on failure");
+    }
+
+    #[test]
+    fn country_row_lists_uncategorized_channels_but_filters_the_whole_country() {
+        let lib = Library::build(vec![
+            live("1", "Sport 1", "Iceland - Sport"),
+            live("2", "News 1", "Iceland"),
+            live("3", "Sport General", "Iceland"),
+            live("4", "NRK1", "Norway - Main"),
+        ]);
+        let mut b = LiveBrowser::new();
+        b.set_library(None, &lib);
+        assert_eq!(b.list().items(), &[1, 2]);
+        b.set_filter(&lib, "sport");
+        assert_eq!(b.list().items(), &[0, 2]);
+        b.set_filter(&lib, " ");
+        assert_eq!(b.list().items(), &[1, 2], "a blank filter is no filter");
+        b.set_filter(&lib, "");
+        b.step_row(&lib, 1);
+        assert_eq!((b.country(), b.group()), (Some(0), Some(0)));
+        assert_eq!(b.list().items(), &[0]);
+        // Restore / redirect to a channel: an uncategorized one is on the country row.
+        assert!(b.select_entry(&lib, 1));
+        assert_eq!((b.country(), b.group(), b.list().current()), (Some(0), None, Some(1)));
+        assert!(b.select_entry(&lib, 0));
+        assert_eq!((b.group(), b.list().current()), (Some(0), Some(0)));
     }
 
     #[test]

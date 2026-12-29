@@ -7,9 +7,33 @@ pub struct Country {
     pub name: String,
     /// All live channels of the country (in playlist order).
     pub channels: Vec<usize>,
+    /// Channels without a sub-group: the playlist group is just `Country`
+    /// (for "Other": no group title at all).
+    pub uncategorized: Vec<usize>,
     /// The country's sub-groups (the part after `Country - ` of the playlist
     /// group; for "Other" the whole group title), in first-seen order.
     pub groups: Vec<ChannelGroup>,
+}
+
+impl Country {
+    fn new(name: &str) -> Country {
+        Country { name: name.to_string(), channels: Vec::new(), uncategorized: Vec::new(), groups: Vec::new() }
+    }
+
+    /// Add entry `i` to the sub-group `group` (`None` = uncategorized).
+    fn push(&mut self, group: Option<&str>, i: usize) {
+        self.channels.push(i);
+        match group {
+            Some(g) => push_group(&mut self.groups, g, i),
+            None => self.uncategorized.push(i),
+        }
+    }
+
+    /// What the country's own row lists: its uncategorized channels, or all
+    /// channels when every one of them is in a sub-group.
+    pub fn listed(&self) -> &[usize] {
+        if self.uncategorized.is_empty() { &self.channels } else { &self.uncategorized }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -139,8 +163,7 @@ impl Library {
     pub fn build_with_top(entries: Vec<Entry>, top: &[String]) -> Library {
         let mut countries: Vec<Country> = Vec::new();
         let mut pos: HashMap<String, usize> = HashMap::new();
-        let mut other: Vec<usize> = Vec::new();
-        let mut other_groups: Vec<ChannelGroup> = Vec::new();
+        let mut other = Country::new(OTHER);
         let mut movies = Vec::new();
         let mut series = Builder::new();
         let mut live_idx = NameIndex::default();
@@ -151,21 +174,22 @@ impl Library {
             match e.kind {
                 Kind::Live => {
                     live_idx.push(i, &e.name);
-                    // An empty country (" - X") and a real "Other - X" join
-                    // the catch-all "Other" (always last, never duplicated).
-                    match e.group.split_once(" - ").filter(|(c, _)| !c.trim().is_empty() && *c != OTHER) {
-                        Some((c, g)) => {
-                            let p = *pos.entry(c.to_string()).or_insert_with(|| {
-                                countries.push(Country { name: c.to_string(), channels: Vec::new(), groups: Vec::new() });
-                                countries.len() - 1
-                            });
-                            countries[p].channels.push(i);
-                            push_group(&mut countries[p].groups, g.trim(), i);
-                        }
-                        None => {
-                            other.push(i);
-                            push_group(&mut other_groups, e.group.trim(), i);
-                        }
+                    let title = e.group.trim();
+                    let (c, g) = match title.split_once(" - ") {
+                        Some((c, g)) => (c.trim(), Some(g.trim()).filter(|g| !g.is_empty())),
+                        None => (title, None),
+                    };
+                    // No title, an empty country ("- X") and a real "Other"
+                    // or "Other - X" join the catch-all "Other" (always last,
+                    // never duplicated).
+                    if c.is_empty() || c == OTHER || c.starts_with("- ") {
+                        other.push(Some(title).filter(|t| !t.is_empty() && *t != OTHER), i);
+                    } else {
+                        let p = *pos.entry(c.to_string()).or_insert_with(|| {
+                            countries.push(Country::new(c));
+                            countries.len() - 1
+                        });
+                        countries[p].push(g, i);
                     }
                 }
                 Kind::Movie => {
@@ -181,8 +205,8 @@ impl Library {
                 countries[..=p].rotate_right(1);
             }
         }
-        if !other.is_empty() {
-            countries.push(Country { name: OTHER.to_string(), channels: other, groups: other_groups });
+        if !other.channels.is_empty() {
+            countries.push(other);
         }
         let shows = series.finish();
         let mut show_idx = NameIndex::default();
@@ -285,15 +309,16 @@ mod tests {
                 e(Kind::Live, "3", "C", "österreich - X"),
                 e(Kind::Live, "4", "D", "Misc"),
                 e(Kind::Live, "5", "E", "Norway - X"),
+                e(Kind::Live, "6", "F", ""),
             ]
         };
         let names = |l: &Library| l.countries().iter().map(|c| c.name.clone()).collect::<Vec<_>>();
-        assert_eq!(names(&Library::build(es())), ["Iceland", "Norway", "österreich", "Sweden", "Other"]);
+        assert_eq!(names(&Library::build(es())), ["Iceland", "Misc", "Norway", "österreich", "Sweden", "Other"]);
         let top = Library::build_with_top(es(), &[" sweden ".into()]);
-        assert_eq!(names(&top), ["Sweden", "Iceland", "Norway", "österreich", "Other"]);
+        assert_eq!(names(&top), ["Sweden", "Iceland", "Misc", "Norway", "österreich", "Other"]);
         // Several: listed first in the given order.
         let two = Library::build_with_top(es(), &["Sweden".into(), "norway".into()]);
-        assert_eq!(names(&two), ["Sweden", "Norway", "Iceland", "österreich", "Other"]);
+        assert_eq!(names(&two), ["Sweden", "Norway", "Iceland", "Misc", "österreich", "Other"]);
         assert_eq!(top.countries()[0].channels, vec![0]);
         // Unknown or blank top country changes nothing.
         assert_eq!(names(&Library::build_with_top(es(), &["Atlantis".into()])), names(&Library::build(es())));
@@ -303,9 +328,30 @@ mod tests {
     }
 
     #[test]
-    fn group_without_dash_goes_to_other_last() {
+    fn group_without_dash_is_the_countrys_own_list() {
         let lib = Library::build(vec![
-            e(Kind::Live, "1", "A", "Misc"),
+            e(Kind::Live, "1", "Sport 1", "Iceland - Sport"),
+            e(Kind::Live, "2", "News 1", "Iceland"),
+            e(Kind::Live, "3", "X", "Sweden - X"),
+            e(Kind::Live, "4", "Y", "Ukraine"),
+        ]);
+        let c = lib.countries();
+        assert_eq!(c.iter().map(|c| c.name.as_str()).collect::<Vec<_>>(), ["Iceland", "Sweden", "Ukraine"]);
+        assert_eq!(c[0].channels, vec![0, 1], "all channels, for the filter and lookups");
+        assert_eq!(c[0].listed(), &[1], "only its uncategorized channels");
+        assert_eq!(c[0].groups, vec![ChannelGroup { name: "Sport".into(), channels: vec![0] }]);
+        assert_eq!(c[1].listed(), &[2], "no uncategorized channels: all of them");
+        assert_eq!(c[2].listed(), &[3]);
+        assert!(c[2].groups.is_empty());
+        // A plain group can be pinned like any country.
+        let es = vec![e(Kind::Live, "1", "A", "Iceland - X"), e(Kind::Live, "2", "B", "Ukraine")];
+        assert_eq!(Library::build_with_top(es, &["ukraine".into()]).countries()[0].name, "Ukraine");
+    }
+
+    #[test]
+    fn group_without_a_name_goes_to_other_last() {
+        let lib = Library::build(vec![
+            e(Kind::Live, "1", "A", ""),
             e(Kind::Live, "2", "B", "Sweden - X"),
             e(Kind::Movie, "3", "M", "Action"),
         ]);
@@ -321,14 +367,19 @@ mod tests {
     fn other_country_and_empty_country_merge_into_one_other() {
         let lib = Library::build(vec![
             e(Kind::Live, "1", "A", "Other - Sports"),
-            e(Kind::Live, "2", "B", "Misc"),
+            e(Kind::Live, "2", "B", "Other"),
             e(Kind::Live, "3", "C", "Sweden - X"),
             e(Kind::Live, "4", "D", " - Loose"),
             e(Kind::Live, "5", "E", "A - B - C"),
+            // The parser trims group titles, so " - Loose" arrives like this.
+            e(Kind::Live, "6", "F", "- Loose"),
+            e(Kind::Live, "7", "G", ""),
         ]);
         let names: Vec<&str> = lib.countries().iter().map(|c| c.name.as_str()).collect();
         assert_eq!(names, vec!["A", "Sweden", "Other"]);
-        assert_eq!(lib.countries()[2].channels, vec![0, 1, 3]);
+        assert_eq!(lib.countries()[2].channels, vec![0, 1, 3, 5, 6]);
+        assert_eq!(lib.countries()[2].listed(), &[1, 6]);
+        assert!(lib.countries()[2].groups.iter().all(|g| !g.name.is_empty()));
         assert_eq!(lib.countries()[0].channels, vec![4]);
     }
 

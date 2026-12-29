@@ -234,7 +234,7 @@ pub fn countries(
         let (c, g) = at(r);
         let (label, is_selected) = match g {
             Some(g) => (format!("      {}  ({})", cs[c].groups[g].name, cs[c].groups[g].channels.len()), selected.1 == Some(g)),
-            None => (format!("{}  ({})", cs[c].name, cs[c].channels.len()), selected.0 == Some(c) && selected.1.is_none()),
+            None => (format!("{}  ({})", cs[c].name, cs[c].listed().len()), selected.0 == Some(c) && selected.1.is_none()),
         };
         row(ui, RowLook { text: &label, selected: is_selected, playing: false, star: false, greyed: false })
     });

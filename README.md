@@ -80,7 +80,9 @@ groups, subtitle choices, autoplay) live in the data directory. The app looks fo
   moves the keyboard to the country list (outlined); Up/Down then walk the rows, and **Right**
   or **Enter** go back into the channels and play the first one. **Esc** also leaves the country
   list. The selected country is opened to show its groups (Sport, Kids, News, ...) indented
-  under it: pick the country row for all its channels or a group row for just that group.
+  under it. The country row lists the channels the provider puts directly under the country
+  (all its channels if every one is in a group); a group row lists just that group. The
+  filter box on the country row searches all of the country's channels, groups included.
 - Programme guide (EPG): on the Live tab, a panel under the video lists what is on now and
   next for the selected channel (times in your local time, a progress percentage for the
   running programme, descriptions for the running and next one). It needs an Xtream-style
