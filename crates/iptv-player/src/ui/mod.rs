@@ -104,7 +104,7 @@ pub fn run(opts: Options) -> anyhow::Result<()> {
         renderer: eframe::Renderer::Glow,
         viewport: egui::ViewportBuilder::default()
             .with_inner_size([1280.0, 760.0])
-            .with_title("IPTV Player")
+            .with_title("Everzap")
             .with_icon(egui::IconData {
                 rgba: include_bytes!("../../assets/icon_64.rgba").to_vec(),
                 width: 64,
@@ -112,7 +112,7 @@ pub fn run(opts: Options) -> anyhow::Result<()> {
             }),
         ..Default::default()
     };
-    eframe::run_native("IPTV Player", native, Box::new(move |cc| Ok(Box::new(App::new(cc, opts)))))
+    eframe::run_native("Everzap", native, Box::new(move |cc| Ok(Box::new(App::new(cc, opts)))))
         .map_err(|e| anyhow::anyhow!("eframe: {e}"))
 }
 

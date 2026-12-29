@@ -1,61 +1,68 @@
-# IPTV Player
+# Everzap: free IPTV player for Windows
 
-A Windows desktop IPTV player written in Rust: browse an Xtream-style M3U playlist
-(live channels by country, favorites, movies, series) and play it in the same window
-with libmpv. Streams that drop are reconnected automatically, without any user action,
-until you pick something else.
+Everzap is a free, open-source IPTV player for Windows. Give it the M3U or Xtream playlist URL
+from your IPTV provider and watch live channels, movies and series in one window. When a stream
+drops, Everzap reconnects by itself and keeps trying until you pick something else.
+
+**[Download Everzap for Windows (zip)](https://github.com/brynjar-reynisson/everzap/releases/latest/download/iptv-player.zip)**,
+or see [all releases](https://github.com/brynjar-reynisson/everzap/releases) and the
+[website](https://brynjar-reynisson.github.io/everzap/).
 
 ![Live channels by country, playing in the same window](docs/screenshots/live.png)
+
+- **Live TV by country**, with groups, favorites, a filter box and a programme guide (EPG).
+- **Automatic reconnect** when a stream drops, and patient retries for channels that are off the air.
+- **Recording**: press R, or schedule recordings that run even when the app is closed.
+- **Movies and series**: search, resume where you stopped, skip intro, next episode.
+- **Subtitles**: built-in tracks, or import your own `.srt` files with automatic sync.
+- **Watch on your phone**: share the playing live channel to a phone's browser.
+- **MKV export** of recordings, movies and episodes, without re-encoding.
+- No ads, no account, MIT licence. Written in Rust, playing through libmpv.
+
+Everzap is only a player. It comes with no channels or playlists: you need your own provider.
 
 ![Recordings: play, resume or delete what was recorded](docs/screenshots/recordings.png)
 
 *The screenshots use made-up countries and channels. Video: "Sintel" trailer, © Blender Foundation | durian.blender.org, licensed
 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).*
 
-## Setup
+## Install
 
-1. **Toolchain**: Rust stable with MSVC (`rustup default stable-x86_64-pc-windows-msvc`).
-   You also need Visual Studio Build Tools with the C++ workload.
-2. **libmpv**: download the x86_64 dev package (`mpv-dev-x86_64-<date>-git-<hash>.7z`) from
-   <https://github.com/shinchiro/mpv-winbuild-cmake/releases>, extract it with 7-Zip and put
-   `libmpv-2.dll` in `./libmpv/`. Generate the MSVC import library `libmpv/mpv.lib` from the
-   DLL (see `AGENTS.md`, section *libmpv*, for the `dumpbin` / `lib /def` steps). Both files
-   are gitignored. You need mpv 0.38 or later.
-3. **Build**: `cargo build --release`. The build script copies `libmpv-2.dll` next to
-   `target/release/iptv-player.exe`.
-4. **Config**: the first start creates `config.toml` beside the exe (or in the data dir, see
-   below) with the default values (the text of `config.example.toml`), and a dialog asks for
-   your provider's M3U URL: paste it and press Enter (or **Save**). **Quit** closes
-   the app, since there is nothing to play without it (a cached playlist is ignored until a URL is saved). The dialog appears whenever `playlist_url`
-   is empty (or still the example address), and the URL is written into `config.toml`, which
-   keeps the rest of the file as it is. You can also edit the file by hand. `config.toml`
-   holds your credentials. It is gitignored, so never commit it. With `--playlist-file`
-   no `config.toml` is created and no dialog appears.
-   - `user_agent = "..."` (written with the default value) sets the User-Agent sent with the
-     playlist download and every stream request. If it is missing or empty, the app sends
-     `VLC/3.0.20 LibVLC/3.0.20`. Some providers block requests that have no known
-     player User-Agent. If a refresh fails with "server returned HTTP 454 (blocked?
-     check user_agent in config.toml)", try another value.
-   - Optional: `top_countries = "Iceland, United Kingdom"` lists those live countries first, in that
-     order (comma-separated). The rest are alphabetical, with "Other" last. Applies after
-     the next refresh (F5) or restart. The old single `top_country` key still works.
-   - Optional: `theme = "standard"` switches from the default black look (black background, white
-     text) to the plain dark look. Applies after a restart. Read by `iptv::theme::load`, so it
-     also works before a playlist URL is set.
-   - The first download can take a long time while the provider generates the file.
-   - A changed `user_agent` applies to the next refresh (F5). Streams pick it up after
-     a restart.
-5. **Run**: `target\release\iptv-player.exe`, or `cargo run --release -p iptv-player`.
+1. [Download the zip](https://github.com/brynjar-reynisson/everzap/releases/latest/download/iptv-player.zip)
+   and unzip it into a folder of your own, such as `Documents\Everzap`. Your settings are stored there.
+2. Start `iptv-player.exe` (the file keeps the app's first name). It is not code-signed, so Windows
+   may show a warning about an unknown publisher the first time.
+3. Paste the playlist URL from your provider and press Enter.
 
-### Release folder
+To update, replace `iptv-player.exe` and `libmpv-2.dll` in that folder.
 
-`powershell -ExecutionPolicy Bypass -File scripts\package-release.ps1 [-Out <dir>]` builds
-the release binary and writes a self-contained folder (default `dist\iptv-player\`, which
-is gitignored) with `iptv-player.exe`, `libmpv-2.dll` and `config.example.toml`. The folder
-runs on its own, and `dist\iptv-player.zip` (exe + DLL + LICENSE) is the file to hand out or upload
-to a GitHub release: unzip it anywhere and start the exe. The first start creates `config.toml`
-and asks for the playlist URL. The exe
-and the DLL are the only files needed at runtime (`config.example.toml` is just a reference).
+Optional: put `ffmpeg.exe` beside `iptv-player.exe` or on the PATH for MKV export and phone sharing.
+
+## Configuration
+
+The first start creates `config.toml` beside the exe (or in the data dir, see
+below) with the default values (the text of `config.example.toml`), and a dialog asks for
+your provider's M3U URL: paste it and press Enter (or **Save**). **Quit** closes
+the app, since there is nothing to play without it (a cached playlist is ignored until a URL is saved). The dialog appears whenever `playlist_url`
+is empty (or still the example address), and the URL is written into `config.toml`, which
+keeps the rest of the file as it is. You can also edit the file by hand. `config.toml`
+holds your credentials. It is gitignored, so never commit it. With `--playlist-file`
+no `config.toml` is created and no dialog appears.
+
+- `user_agent = "..."` (written with the default value) sets the User-Agent sent with the
+  playlist download and every stream request. If it is missing or empty, the app sends
+  `VLC/3.0.20 LibVLC/3.0.20`. Some providers block requests that have no known
+  player User-Agent. If a refresh fails with "server returned HTTP 454 (blocked?
+  check user_agent in config.toml)", try another value.
+- Optional: `top_countries = "Iceland, United Kingdom"` lists those live countries first, in that
+  order (comma-separated). The rest are alphabetical, with "Other" last. Applies after
+  the next refresh (F5) or restart. The old single `top_country` key still works.
+- Optional: `theme = "standard"` switches from the default black look (black background, white
+  text) to the plain dark look. Applies after a restart. Read by `iptv::theme::load`, so it
+  also works before a playlist URL is set.
+- The first download can take a long time while the provider generates the file.
+- A changed `user_agent` applies to the next refresh (F5). Streams pick it up after
+  a restart.
 
 ### Data directory
 
@@ -219,7 +226,7 @@ groups, subtitle choices, autoplay) live in the data directory. The app looks fo
   the Live tab, the channels of your schedules, your live favorites); for any other channel select
   it in the Live tab first and press "Use selected channel". Pick the weekdays, type the start and end time (local time; an end before the start means the next
   day, at most 12 hours) and press "Add schedule". Each schedule becomes a Windows Task Scheduler
-  task (folder "IPTV Player") that runs `iptv-player.exe --record <id>` at the start time. That
+  task (folder "IPTV Player", the app's first name) that runs `iptv-player.exe --record <id>` at the start time. That
   needs no window and no running app: it keeps recording when you close the app, wakes the
   computer from sleep and keeps it awake while recording, and if the start was missed (computer
   off) but you log in before the end it records the rest of the window. It only runs while you are
@@ -299,6 +306,29 @@ stop; nothing stays behind (no ffmpeg, no open port, no video files).
   while sharing (a paused player would stall the phone); upstream bandwidth must cover about the
   stream's bitrate for each viewer; recording and sharing exclude each other (both use mpv's
   stream-record), and a scheduled recording that starts ends sharing. Sharing is off at every start.
+
+## Build from source
+
+1. **Toolchain**: Rust stable with MSVC (`rustup default stable-x86_64-pc-windows-msvc`).
+   You also need Visual Studio Build Tools with the C++ workload.
+2. **libmpv**: download the x86_64 dev package (`mpv-dev-x86_64-<date>-git-<hash>.7z`) from
+   <https://github.com/shinchiro/mpv-winbuild-cmake/releases>, extract it with 7-Zip and put
+   `libmpv-2.dll` in `./libmpv/`. Generate the MSVC import library `libmpv/mpv.lib` from the
+   DLL (see `AGENTS.md`, section *libmpv*, for the `dumpbin` / `lib /def` steps). Both files
+   are gitignored. You need mpv 0.38 or later.
+3. **Build**: `cargo build --release`. The build script copies `libmpv-2.dll` next to
+   `target/release/iptv-player.exe`.
+4. **Run**: `target\release\iptv-player.exe`, or `cargo run --release -p iptv-player`.
+
+### Release folder
+
+`powershell -ExecutionPolicy Bypass -File scripts\package-release.ps1 [-Out <dir>]` builds
+the release binary and writes a self-contained folder (default `dist\iptv-player\`, which
+is gitignored) with `iptv-player.exe`, `libmpv-2.dll` and `config.example.toml`. The folder
+runs on its own, and `dist\iptv-player.zip` (exe + DLL + LICENSE) is the file to hand out or upload
+to a GitHub release: unzip it anywhere and start the exe. The first start creates `config.toml`
+and asks for the playlist URL. The exe
+and the DLL are the only files needed at runtime (`config.example.toml` is just a reference).
 
 ## Developer flags
 

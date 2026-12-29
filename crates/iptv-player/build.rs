@@ -21,9 +21,13 @@ fn main() {
     println!("cargo:rerun-if-changed=icon.rc");
     println!("cargo:rerun-if-changed=assets/icon.ico");
     #[cfg(windows)]
-    embed_resource::compile_for("icon.rc", ["iptv-player"], embed_resource::NONE)
-        .manifest_optional()
-        .expect("embedding the exe icon");
+    {
+        let v = env::var("CARGO_PKG_VERSION").unwrap();
+        let macros = [format!("VER_NUM={},0", v.replace('.', ",")), format!("VER_TEXT=\"{v}\"")];
+        embed_resource::compile_for("icon.rc", ["iptv-player"], macros)
+            .manifest_optional()
+            .expect("embedding the exe icon and version info");
+    }
     println!("cargo:rerun-if-changed={}", libdir.join("mpv.lib").display());
     println!("cargo:rerun-if-changed={}", libdir.join(DLL).display());
 

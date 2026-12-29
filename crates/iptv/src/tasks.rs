@@ -13,6 +13,8 @@ use crate::schedule::{Schedule, DAY_NAMES};
 
 /// Task folder + name.
 pub fn task_name(id: &str) -> String {
+    // The folder keeps the app's first name, so tasks made by older versions
+    // are still found, replaced and removed.
     format!("IPTV Player\\Record {id}")
 }
 
@@ -67,7 +69,7 @@ pub fn task_xml(exe: &Path, data_dir: &Path, s: &Schedule) -> String {
   </Actions>
 </Task>
 "#,
-        desc = esc(&format!("IPTV Player scheduled recording: {}", s.name)),
+        desc = esc(&format!("Everzap scheduled recording: {}", s.name)),
         start = crate::schedule::fmt_minutes(s.start),
         days = days,
         h = limit / 60,

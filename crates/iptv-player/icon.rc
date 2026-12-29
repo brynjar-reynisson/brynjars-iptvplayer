@@ -1,1 +1,28 @@
+#include <winver.h>
+
 1 ICON "assets/icon.ico"
+
+// Shown by Explorer (Details), Task Manager and the taskbar. VER_* come from build.rs.
+1 VERSIONINFO
+FILEVERSION VER_NUM
+PRODUCTVERSION VER_NUM
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+    BLOCK "StringFileInfo"
+    BEGIN
+        BLOCK "040904B0"
+        BEGIN
+            VALUE "FileDescription", "Everzap"
+            VALUE "ProductName", "Everzap"
+            VALUE "OriginalFilename", "iptv-player.exe"
+            VALUE "LegalCopyright", "MIT License"
+            VALUE "FileVersion", VER_TEXT
+            VALUE "ProductVersion", VER_TEXT
+        END
+    END
+    BLOCK "VarFileInfo"
+    BEGIN
+        VALUE "Translation", 0x0409, 1200
+    END
+END

@@ -1,4 +1,4 @@
-//! IPTV Player: browse the playlist and play it in one window.
+//! Everzap, an IPTV player: browse the playlist and play it in one window.
 //!
 //! Usage: `iptv-player [--data-dir <path>] [--playlist-file <path.m3u>]`
 //! - `--data-dir`: where `config.toml`, `cache/`, `favorites.json` and
